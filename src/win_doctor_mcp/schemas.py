@@ -422,3 +422,39 @@ class ChangeHistoryEntry(BaseModel):
 class ChangeHistoryData(BaseModel):
     history_file: str
     entries: list[ChangeHistoryEntry]
+
+
+# ---------------------------------------------------------------------------
+# Tool 9 (v0.2): get_disk_cleanup_candidates
+# ---------------------------------------------------------------------------
+
+
+class CleanupCandidateItem(BaseModel):
+    target: str
+    display_name: str
+    official_tool: str
+    path: str | None = None
+    size_mb: float | None = None
+    file_count: int | None = None
+    requires_elevation: bool
+    reversible: bool = False
+    note: str | None = None
+
+
+class SystemStorageFileItem(BaseModel):
+    name: str
+    path: str
+    size_gb: float
+    note: str
+
+
+class DiskCleanupSummary(BaseModel):
+    total_measurable_reclaimable_mb: float
+    non_elevated_reclaimable_mb: float
+    system_drive_free_gb: float | None = None
+
+
+class DiskCleanupCandidatesData(BaseModel):
+    summary: DiskCleanupSummary
+    candidates: list[CleanupCandidateItem]
+    system_files: list[SystemStorageFileItem]

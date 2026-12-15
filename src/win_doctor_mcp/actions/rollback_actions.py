@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from win_doctor_mcp.actions.power_actions import apply_power_plan_guid
 from win_doctor_mcp.actions.service_actions import (
     apply_service_startup_mode,
     build_service_manual_commands,
@@ -165,6 +166,25 @@ def rollback_change(
                 t_path, t_name, bool(new_state.get("enabled", False)), not prev_enabled
             ).apply,
         )
+    elif action_type == "set_power_plan":
+        needs_elevation = False
+        prev_guid = str(prev_state["guid"])
+        new_guid = str(new_state["guid"])
+        manual_cmds = ManualCommands(
+            apply=f"powercfg /setactive {prev_guid}",
+            rollback=f"powercfg /setactive {new_guid}",
+        )
+    elif action_type == "run_disk_cleanup":
+        return make_error_response(
+            tool=tool_name,
+            error=(
+                f"Change '{entry['change_id']}' (run_disk_cleanup) deleted temporary/cache "
+                "files and cannot be rolled back."
+            ),
+            hint="Use list_change_history to locate a reversible change ID to roll back.",
+            is_elevated=elevated,
+            actions_enabled=actions_enabled,
+        )
     else:
         return make_error_response(
             tool=tool_name,
@@ -241,7 +261,9 @@ def rollback_change(
                 str(target["task_name"]),
                 bool(prev_state.get("enabled", True)),
             )
-    except (PowerShellError, OSError) as exc:
+        elif action_type == "set_power_plan":
+            apply_power_plan_guid(str(prev_state["guid"]))
+    except (PowerShellError, RuntimeError, OSError) as exc:
         msg = exc.message if isinstance(exc, PowerShellError) else str(exc)
         task_needs_admin = action_type == "set_scheduled_task_enabled" and (
             (not elevated) or is_access_denied_error(msg)

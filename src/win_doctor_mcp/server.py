@@ -11,6 +11,12 @@ try:
 except ImportError:  # pragma: no cover - compatibility with mcp < 2.0
     from mcp.server.fastmcp import FastMCP as _BaseMCPServer  # type: ignore[no-redef]
 
+from win_doctor_mcp.actions.cleanup_actions import (
+    run_disk_cleanup as _run_disk_cleanup,
+)
+from win_doctor_mcp.actions.power_actions import (
+    set_power_plan as _set_power_plan,
+)
 from win_doctor_mcp.actions.rollback_actions import (
     list_change_history as _list_change_history,
 )
@@ -31,6 +37,9 @@ from win_doctor_mcp.collectors.baseline import (
 )
 from win_doctor_mcp.collectors.baseline import (
     save_baseline_snapshot as _save_baseline_snapshot,
+)
+from win_doctor_mcp.collectors.disk_cleanup import (
+    get_disk_cleanup_candidates as _get_disk_cleanup_candidates,
 )
 from win_doctor_mcp.collectors.drivers import (
     get_third_party_drivers as _get_third_party_drivers,
@@ -223,6 +232,15 @@ def create_server(enable_actions: bool = False) -> _BaseMCPServer:
             actions_enabled=enable_actions,
         )
 
+    @mcp.tool()
+    def get_disk_cleanup_candidates() -> dict[str, Any]:
+        """Scan strictly whitelisted official Windows & developer cleanup targets
+        (user temp, Recycle Bin, crash dumps, shader cache, pip/uv/npm caches,
+        Windows Temp, Windows Update cache, Delivery Optimization, DISM WinSxS)
+        and major system storage files (hiberfil.sys, pagefile.sys, Windows.old).
+        """
+        return _get_disk_cleanup_candidates(actions_enabled=enable_actions)
+
     # ------------------------------------------------------------------
     # 2 Baseline Snapshot Tools (Always Registered)
     # ------------------------------------------------------------------
@@ -354,6 +372,55 @@ def create_server(enable_actions: bool = False) -> _BaseMCPServer:
             """
             return _rollback_change(
                 change_id=change_id,
+                dry_run=dry_run,
+                actions_enabled=True,
+            )
+
+        @mcp.tool()
+        def run_disk_cleanup(
+            targets: list[str],
+            dry_run: bool = True,
+            min_age_days: int = 1,
+        ) -> dict[str, Any]:
+            """Safely reclaim disk space across strictly whitelisted official Windows and
+            developer cleanup categories (never accepts arbitrary paths). Cleanup removes
+            temporary/cache files and cannot be rolled back.
+
+            Args:
+                targets: List of target IDs from get_disk_cleanup_candidates
+                    (e.g., ['user_temp', 'recycle_bin', 'crash_dumps_and_wer',
+                    'shader_cache', 'dev_caches', 'windows_temp',
+                    'windows_update_cache', 'delivery_optimization',
+                    'dism_component_cleanup']).
+                dry_run: When True (default), estimate reclaimable MB without deleting.
+                min_age_days: Minimum file age in days for temp folders (0..365).
+            """
+            return _run_disk_cleanup(
+                targets=targets,
+                dry_run=dry_run,
+                min_age_days=min_age_days,
+                actions_enabled=True,
+            )
+
+        @mcp.tool()
+        def set_power_plan(
+            plan: Literal[
+                "Balanced",
+                "High performance",
+                "Power saver",
+                "Ultimate Performance",
+            ] = "Balanced",
+            dry_run: bool = True,
+        ) -> dict[str, Any]:
+            """Switch the active Windows power plan via powercfg with full rollback support.
+
+            Args:
+                plan: Target plan ('Balanced', 'High performance', 'Power saver',
+                    or 'Ultimate Performance').
+                dry_run: When True (default), preview current and planned GUID only.
+            """
+            return _set_power_plan(
+                plan=plan,
                 dry_run=dry_run,
                 actions_enabled=True,
             )

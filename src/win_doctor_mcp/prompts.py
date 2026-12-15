@@ -11,6 +11,9 @@ Follow this exact protocol:
 1. **Diagnostic Collection (Read-Only First)**
    - Call `get_system_health_overview`, `get_memory_breakdown`, `get_grouped_processes`,
      `get_startup_items`, `get_third_party_services`, and `get_scheduled_tasks`.
+   - If `get_system_health_overview` reports `system_drive_low_space` (or whenever disk
+     headroom is tight), also call `get_disk_cleanup_candidates` to quantify reclaimable
+     space across official Windows and developer cache categories.
    - If `get_memory_breakdown` reports `non_paged_pool_high` or `paged_pool_high`
      (or `handle_count_high`), also call `get_third_party_drivers` to identify kernel drivers
      contributing to pool bloat.
@@ -19,7 +22,7 @@ Follow this exact protocol:
 
 2. **Structured Triage Table (Impact x Risk)**
    - Present findings grouped in a clear table with columns:
-     `Item / Component` | `Category` | `Impact (RAM MB / CPU % / Disk I/O / Boot)` |
+     `Item / Component` | `Category` | `Impact (RAM MB / Disk MB / CPU % / Boot)` |
      `Risk (Safe / Ask User / Do Not Touch)` | `Recommended Action`
    - Never recommend disabling Microsoft core services, security tools, or
      hardware-critical drivers (`Do Not Touch`).
@@ -31,7 +34,11 @@ Follow this exact protocol:
    - Before applying any change, capture a baseline via
      `save_baseline_snapshot(label="before")`.
    - If `actions_enabled` is `true`:
-     - Preview every proposed change first with `dry_run=True`.
+     - Preview every proposed change first with `dry_run=True` (including `run_disk_cleanup`
+       and `set_power_plan`). Clearly warn the user that `run_disk_cleanup` permanently
+       removes temporary/cache files and cannot be rolled back.
+     - If `get_system_health_overview` reports `power_plan_is_power_saver`, offer switching
+       to `"Balanced"` via `set_power_plan(plan="Balanced", dry_run=True)`.
      - Wait for explicit user confirmation on the specific items, then apply with
        `dry_run=False`.
      - If an action returns `requires_elevation: true`, provide the exact

@@ -141,12 +141,16 @@ def find_change(
     change_id: str = "last",
     storage_dir: Path | None = None,
 ) -> dict[str, Any] | None:
-    """Find a change entry by exact change_id, or 'last' unrolled-back entry."""
+    """Find a change entry by exact change_id, or 'last' reversible unrolled-back entry."""
     entries = _read_all_history_entries(storage_dir)
     if change_id == "last":
         for entry in reversed(entries):
-            if not entry.get("rolled_back", False):
-                return entry
+            if entry.get("rolled_back", False):
+                continue
+            prev = entry.get("previous_state")
+            if isinstance(prev, dict) and prev.get("reversible") is False:
+                continue
+            return entry
         return None
     for entry in reversed(entries):
         if entry.get("change_id") == change_id:

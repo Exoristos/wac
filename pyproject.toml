@@ -1,6 +1,6 @@
 [project]
 name = "win-doctor-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read-first Windows diagnostic and reversible optimization MCP server"
 readme = "README.md"
 license = { text = "MIT" }

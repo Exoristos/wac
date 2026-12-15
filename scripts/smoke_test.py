@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from win_doctor_mcp.collectors.disk_cleanup import get_disk_cleanup_candidates
 from win_doctor_mcp.collectors.drivers import get_third_party_drivers
 from win_doctor_mcp.collectors.health import get_system_health_overview
 from win_doctor_mcp.collectors.memory import get_memory_breakdown
@@ -27,6 +28,7 @@ DIAGNOSTIC_TOOLS: dict[str, Callable[[], dict[str, Any]]] = {
     "get_scheduled_tasks": get_scheduled_tasks,
     "get_startup_items": get_startup_items,
     "get_background_network_summary": get_background_network_summary,
+    "get_disk_cleanup_candidates": get_disk_cleanup_candidates,
 }
 
 REQUIRED_SUCCESS_KEYS = {

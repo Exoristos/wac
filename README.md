@@ -107,7 +107,7 @@ python -m venv .venv
 
 ## Available Tools & Prompts
 
-### 8 Read-Only Diagnostic Tools (Always Available)
+### 9 Read-Only Diagnostic Tools (Always Available)
 
 | Tool | Purpose |
 |---|---|
@@ -119,6 +119,7 @@ python -m venv .venv
 | `get_scheduled_tasks` | Scheduled tasks outside `\Microsoft\*` with normalized trigger types and truncated arguments |
 | `get_startup_items` | `HKCU`/`HKLM` `Run`/`Run32` keys and Startup folders (including `.lnk` shortcut target resolution) with Task Manager `StartupApproved` 12-byte decoding |
 | `get_background_network_summary` | Process-grouped remote connections with IPv4-mapped IPv6 normalization and zero reverse DNS lookups |
+| `get_disk_cleanup_candidates` | Measures reclaimable space across 9 whitelisted Windows/dev cleanup targets and major system storage files (`hiberfil.sys`, `pagefile.sys`, `Windows.old`) |
 
 ### 2 Baseline Comparison Tools (Always Available)
 
@@ -130,11 +131,13 @@ python -m venv .venv
 - `full_performance_audit`: End-to-end diagnostic workflow with Impact x Risk triage table, hardware-utility confirmation prompts, baseline capture, and `dry_run` discipline.
 - `ram_leak_investigation`: Focused root-cause workflow for high physical RAM, Commit Charge, kernel pool bloat, and WSL2 `vmmem` tuning.
 
-### 5 Opt-In Action & Rollback Tools (`--enable-actions`)
+### 7 Opt-In Action & Rollback Tools (`--enable-actions`)
 
 - `set_service_startup(service_name, target_mode="Manual", dry_run=True)` — supports `"Manual"`, `"Disabled"`, or `"Automatic"` for non-Microsoft services.
 - `set_startup_item_enabled(name, source, enabled=False, dry_run=True)` — toggles `StartupApproved` flags and resolves `.lnk` targets for guardrail checks.
 - `set_scheduled_task_enabled(task_path, task_name, enabled=False, dry_run=True)` — executes directly for user-owned tasks and falls back to `manual_commands` if elevation is required.
+- `set_power_plan(plan="Balanced", dry_run=True)` — switches Windows power scheme via `powercfg` with full rollback support.
+- `run_disk_cleanup(targets, dry_run=True, min_age_days=1)` — cleans strictly whitelisted official targets (`user_temp`, `recycle_bin`, `crash_dumps_and_wer`, `shader_cache`, `dev_caches`, `windows_temp`, `windows_update_cache`, `delivery_optimization`, `dism_component_cleanup`); never accepts arbitrary paths and logs audit entries to `history.jsonl` (note: deleted temp/cache files cannot be rolled back).
 - `list_change_history(limit=30)`
 - `rollback_change(change_id="last", dry_run=False)`
 
